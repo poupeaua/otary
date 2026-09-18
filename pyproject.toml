@@ -18,6 +18,7 @@ pillow = "^11.3.0"
 [tool.poetry.group.test.dependencies]
 pytest-cov = "^5.0.0"
 pytest-mock = "^3.14.1"
+tox = "^4.0"
 
 [tool.poetry.group.check.dependencies]
 mypy = "^1.10.0"
