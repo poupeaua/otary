@@ -1,7 +1,7 @@
 import pytest
 
+from otary.geometry import LinearSpline, Polygon, Rectangle
 from otary.image import Image
-from otary.geometry import Rectangle
 
 
 class TestTransformerImageCrop:
@@ -121,3 +121,75 @@ class TestTransformerImageCropNextToRectangle:
             rect=rect, rect_topleft_ix=0, crop_dim=(10, 10)
         )
         assert cropped_img.shape_array == (10, 10)
+
+
+class TestTransformerImageCropFromGeometry:
+
+    def test_crop_from_linear_spline_horizontal(self):
+        img = Image.from_fillvalue(shape=(100, 100, 3), value=0)
+        spline = LinearSpline([[10, 50], [90, 50]])
+        cropped_clip = img.crop_from_linear_spline(spline=spline, copy=True, clip=True)
+        cropped_pad = img.crop_from_linear_spline(
+            spline=spline, copy=True, clip=False, pad=True
+        )
+        assert cropped_clip.shape_array == (1, 80, 3)
+        assert cropped_pad.shape_array == (1, 80, 3)
+
+    def test_crop_from_linear_spline_vertical(self):
+        img = Image.from_fillvalue(shape=(100, 100, 3), value=0)
+        spline = LinearSpline([[50, 10], [50, 90]])
+        cropped_clip = img.crop_from_linear_spline(spline=spline, copy=True, clip=True)
+        cropped_pad = img.crop_from_linear_spline(
+            spline=spline, copy=True, clip=False, pad=True
+        )
+        assert cropped_clip.shape_array == (80, 1, 3)
+        assert cropped_pad.shape_array == (80, 1, 3)
+
+    def test_crop_from_linear_spline_at_zero_border(self):
+        img = Image.from_fillvalue(shape=(100, 100, 3), value=0)
+        h_spline = LinearSpline([[10, 0], [90, 0]])
+        v_spline = LinearSpline([[0, 10], [0, 90]])
+        assert img.crop_from_linear_spline(
+            spline=h_spline, copy=True, clip=True
+        ).shape_array == (1, 80, 3)
+        assert img.crop_from_linear_spline(
+            spline=v_spline, copy=True, clip=True
+        ).shape_array == (80, 1, 3)
+
+    def test_crop_from_polygon_horizontal_and_vertical(self):
+        img = Image.from_fillvalue(shape=(100, 100, 3), value=0)
+        h_poly = Polygon([[10, 50], [50, 50], [90, 50]])
+        v_poly = Polygon([[50, 10], [50, 50], [50, 90]])
+        assert img.crop_from_polygon(
+            polygon=h_poly, copy=True, clip=True
+        ).shape_array == (1, 80, 3)
+        assert img.crop_from_polygon(
+            polygon=v_poly, copy=True, clip=True
+        ).shape_array == (80, 1, 3)
+        assert img.crop_from_polygon(
+            polygon=h_poly, copy=True, clip=False, pad=True
+        ).shape_array == (1, 80, 3)
+
+    def test_crop_from_polygon_non_degenerate_unchanged(self):
+        img = Image.from_fillvalue(shape=(100, 100, 3), value=0)
+        poly = Polygon([[10, 20], [40, 20], [40, 60], [10, 60]])
+        assert img.crop_from_polygon(
+            polygon=poly, copy=True, clip=True
+        ).shape_array == (40, 30, 3)
+
+    def test_crop_from_linear_spline_single_point(self):
+        img = Image.from_fillvalue(shape=(100, 100, 3), value=0)
+        spline = LinearSpline([[25, 25], [25, 25]])
+        assert img.crop_from_linear_spline(
+            spline=spline, copy=True, clip=True
+        ).shape_array == (1, 1, 3)
+        assert img.crop_from_linear_spline(
+            spline=spline, copy=True, clip=False, pad=True
+        ).shape_array == (1, 1, 3)
+
+    def test_crop_from_linear_spline_subpixel_vertical(self):
+        img = Image.from_fillvalue(shape=(100, 100, 3), value=0)
+        spline = LinearSpline([[10.2, 20.0], [10.8, 50.0]])
+        assert img.crop_from_linear_spline(
+            spline=spline, copy=True, clip=True
+        ).shape_array == (30, 1, 3)

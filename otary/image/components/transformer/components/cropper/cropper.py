@@ -265,6 +265,22 @@ class CropperImage:
             pad_value=pad_value,
         )
 
+    @staticmethod
+    def __ensure_nonzero_bounds(
+        x0: int, y0: int, x1: int, y1: int
+    ) -> tuple[int, int, int, int]:
+        """Ensure a crop bounding box has at least 1 pixel of width and height.
+
+        Perfectly vertical or horizontal geometries (or sub-pixel spans that truncate
+        to the same integer coordinate) produce x0 == x1 or y0 == y1, which would
+        otherwise result in an empty crop or an out-of-bounds error at coordinate 0.
+        """
+        if x1 == x0:
+            x1 += 1
+        if y1 == y0:
+            y1 += 1
+        return x0, y0, x1, y1
+
     def crop_from_polygon(
         self,
         polygon: geo.Polygon,
@@ -295,11 +311,17 @@ class CropperImage:
             Optional[Image]: The cropped image
         """
         # pylint: disable=too-many-arguments, too-many-positional-arguments
+        x0, y0, x1, y1 = self.__ensure_nonzero_bounds(
+            int(polygon.xmin),
+            int(polygon.ymin),
+            int(polygon.xmax),
+            int(polygon.ymax),
+        )
         return self.crop(
-            x0=int(polygon.xmin),
-            y0=int(polygon.ymin),
-            x1=int(polygon.xmax),
-            y1=int(polygon.ymax),
+            x0=x0,
+            y0=y0,
+            x1=x1,
+            y1=y1,
             copy=copy,
             clip=clip,
             pad=pad,
@@ -337,11 +359,17 @@ class CropperImage:
             Optional[Image]: The cropped image
         """
         # pylint: disable=too-many-arguments, too-many-positional-arguments
+        x0, y0, x1, y1 = self.__ensure_nonzero_bounds(
+            int(spline.xmin),
+            int(spline.ymin),
+            int(spline.xmax),
+            int(spline.ymax),
+        )
         return self.crop(
-            x0=int(spline.xmin),
-            y0=int(spline.ymin),
-            x1=int(spline.xmax),
-            y1=int(spline.ymax),
+            x0=x0,
+            y0=y0,
+            x1=x1,
+            y1=y1,
             copy=copy,
             clip=clip,
             pad=pad,
